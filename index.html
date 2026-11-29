@@ -53,6 +53,30 @@
   #vZoom button{padding:4px 11px;border-radius:9px;background:#fffc;color:#6a4a3a;font-size:1rem}
   .vm{background:#efe4cf;color:var(--ink)} .vm.on{background:var(--btn);color:#fff}
   body.v3d #vpanel{display:none} body:not(.v3d) #vwrap{display:none}
+  #mailBadge{position:absolute;left:8px;top:8px;z-index:4;background:#fff;color:#c2406a;border:2px solid #ffb3c9;border-radius:14px;padding:7px 12px;font-size:.9rem;font-weight:800;box-shadow:0 4px 12px #0002;animation:pulse 1.4s ease-in-out infinite;text-align:left;line-height:1.3}
+  #mailBadge span{display:block;font-size:.72rem;font-weight:600;color:#9a6a52}
+  .lqList{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0;max-height:46vh;overflow:auto}
+  .lq{background:#fff6ee;border:2px solid #f3e2cf;border-radius:10px;padding:7px 8px;font-size:.84rem;cursor:pointer}
+  .lq.sel{border-color:#ff8fb1;background:#ffe9f0}
+  .paper{background:repeating-linear-gradient(#fffdf7,#fffdf7 30px,#f5e9d8 31px);border:2px solid #f1d7c2;border-radius:14px;padding:16px 16px 12px;box-shadow:0 6px 18px #0001;position:relative}
+  .paper .pHead{font-size:.88rem;color:#9a6a52;margin-bottom:8px}
+  .paper .pQuote{font-size:1.18rem;font-weight:800;color:#4a2e3a;line-height:1.7}
+  .paper .pSrc{text-align:right;color:#9a6a52;margin-top:6px;font-size:.88rem}
+  .paper .pMsg{margin-top:10px;font-size:1rem;color:#c2406a;font-weight:700}
+  .paper .pFoot{margin-top:10px;font-size:.78rem;color:#b08a70;text-align:right}
+  .paper.card.bible{border-color:#e8cf8a}
+  .ctag{display:inline-block;background:#ffe9f0;color:#c2406a;border-radius:8px;padding:0 6px;font-size:.72rem;margin-left:4px}
+  .deck{display:flex;gap:12px;justify-content:center;margin:16px 0 6px;perspective:800px}
+  .dcard{width:92px;height:132px;cursor:pointer;transition:transform .25s, opacity .4s}
+  .dcard:hover{transform:translateY(-6px)}
+  .dcard.dim{opacity:.35}
+  .dIn{position:relative;width:100%;height:100%;transition:transform .7s;transform-style:preserve-3d}
+  .dcard.flip .dIn{transform:rotateY(180deg)}
+  .dBack,.dFront{position:absolute;inset:0;border-radius:12px;backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:2.2rem;box-shadow:0 4px 12px #0002}
+  .dBack{background:linear-gradient(135deg,#ffb3c9,#ffd9a8);border:3px solid #fff;color:#fff}
+  .dBack small{font-size:.7rem;font-weight:700;margin-top:4px}
+  .dFront{background:#fffdf7;border:3px solid #ffd9a8;transform:rotateY(180deg)}
+  #mailList li{cursor:pointer} #mailList li.unread{font-weight:700;background:#fff3f7}
   #viewHint{position:absolute;left:8px;bottom:6px;font-size:.7rem;color:#fff;background:#0006;padding:2px 6px;border-radius:6px;pointer-events:none}
   .cageHead{display:flex;align-items:center;gap:8px;margin:2px 0 8px;flex-wrap:wrap}
   .cageHead .nm{font-size:1.15rem;font-weight:800}
@@ -147,7 +171,7 @@
       <div class="avatar" id="cageAvatar">🐹</div>
       <div><div class="nm" id="cageName">—</div><div class="sub" id="cageSub">—</div></div>
     </div>
-    <div id="view"><div id="viewHint">拖曳旋轉 · 滾輪/雙指縮放</div></div>
+    <div id="view"><div id="viewHint">拖曳旋轉 · 滾輪/雙指縮放</div><button id="mailBadge" hidden></button></div>
     <div class="card" style="margin:8px 0 0;padding:8px 12px">
       <div class="row" style="flex-wrap:nowrap"><span class="small" style="width:64px">↔ 左右</span><input type="range" id="panX" min="-22" max="22" step="0.5" value="0" style="flex:1"></div>
       <div class="row" style="flex-wrap:nowrap"><span class="small" style="width:64px">↕ 前後</span><input type="range" id="panZ" min="-15" max="15" step="0.5" value="0" style="flex:1"></div>
@@ -218,6 +242,10 @@
       </div>
       <ul class="feed" id="diaryList" style="margin-top:8px"></ul>
     </div>
+    <h2>🎴 今日卡牌</h2>
+    <div class="card"><div class="small" style="margin-bottom:6px">每天台灣時間凌晨 12:00 可以重新抽一張。</div><button id="cardBtn">🎴 看今天的卡牌</button></div>
+    <h2>💌 我的信箱</h2>
+    <div class="card"><ul class="feed" id="mailList"></ul></div>
     <h2>💗 收到的愛心</h2>
     <div class="card"><ul class="feed" id="heartList"></ul></div>
     <h2>🧭 天・人・物・我</h2>
@@ -1878,6 +1906,7 @@ function animate(ts){
   hamster.rotation.y += dA*Math.min(1, dt*6);                                   // 身體慢慢轉
   Anim.update(dt, ts, Object.assign({mine: h && h.id===uid}, st), mv.moving, mv.moving ? 7*speedMul(h) : 0);
   if(HAM.neck) HAM.neck.rotation.y += Math.max(-0.7, Math.min(0.7, dA))*0.9;   // 頭先轉
+  Delivery.update(dt);                                                          // 叼信動畫
   // 站在墊材上：腳下被自己壓出一個窩，身體跟著陷下去一點；進到家具裡就站在家具底板上
   const lvlY = (l,x,z) => l>0 ? FURN_Y + l : Bed.heightAt(x,z);
   const jumping = mv.moving && mv.jump, jk = jumping ? Math.min(1,mv.t) : 0;
@@ -2007,6 +2036,7 @@ function showTab(name){
   if(name==="cage") setTimeout(resize,0);
   if(name==="village"){ renderVillage(); if(villageMode==="3d") setTimeout(()=>V3D.enter(),0); }
   else V3D.exit();
+  if(name==="cage") setTimeout(maybeDailyCard, 800);
   if(tour && name!=="cage" && name!=="village") stopTour();
 }
 
@@ -2039,13 +2069,13 @@ function renderActions(){
   const el=$("#actions");
   el.innerHTML = `<button id="aFeed">🍚 餵食</button><button class="sec" id="aPet">🤲 摸摸</button>` +
     (mine ? `<button class="sec" id="aFood">🥣 添飼料</button><button class="sec" id="aClean">🧽 打掃</button><button class="sec" id="aEdit">🪑 擺設</button>`
-          : `<button class="pink" id="aHeart">💗 送愛心</button><button class="ghost" id="aHome">🏠 回我家</button>`) +
+          : `<button class="pink" id="aHeart">💗 送愛心</button><button class="pink" id="aLetter">💌 寫信</button><button class="ghost" id="aHome">🏠 回我家</button>`) +
     `<button class="ghost" id="aCam">🎥</button>` + (EMBED ? `<button class="ghost" id="aSet">⚙️</button>` : ``);
   $("#aFeed").onclick=()=>interact("feed"); $("#aPet").onclick=()=>interact("pet");
   if(EMBED) $("#aSet").onclick=openEmbedSettings;
   $("#aCam").onclick=resetCam;
   if(mine){ $("#aFood").onclick=addFood; $("#aClean").onclick=openClean; $("#aEdit").onclick=enterEdit; }
-  else { $("#aHeart").onclick=openHeart; $("#aHome").onclick=()=>{stopTour();visit(uid);}; }
+  else { $("#aHeart").onclick=openHeart; $("#aLetter").onclick=openLetter; $("#aHome").onclick=()=>{stopTour();visit(uid);}; }
 }
 function renderQuartet(){
   const h=ALL[viewing]; if(!h) return; const L=h.love||{};
@@ -2112,6 +2142,187 @@ function openHeart(){
     localStorage.setItem(key,"1"); closeModal(); burstHearts(mv.cur[0],4,mv.cur[1],10); toast("愛心送出了！（人 +1）");
   };
 }
+
+// ============================================================
+// 💌 送信 ＆ 🎴 每日抽卡
+// ============================================================
+// 送信時可選的一句話（善意、開心、正向）
+const LETTER_QUOTES = [
+  "謝謝你出現在我的生活裡 💗", "今天的你也很棒！", "辛苦了，記得好好休息喔", "願你天天都有好心情 ☀️",
+  "加油！我一直相信你", "有你在真好", "慢慢來，一切都會越來越好", "你的笑容很有感染力 😊",
+  "愛是恆久忍耐，又有恩慈。（林前 13:4）", "喜樂的心乃是良藥。（箴 17:22）", "千里之行，始於足下。（老子）", "累了就靠過來，我陪你 🐹",
+];
+// 每日卡牌：聖經經文（和合本）＋ 古典名句 ＋ 倉鼠村小語
+const CARD_QUOTES = [
+  ["愛是恆久忍耐，又有恩慈；愛是不嫉妒。", "哥林多前書 13:4", "聖經"],
+  ["如今常存的有信，有望，有愛這三樣，其中最大的是愛。", "哥林多前書 13:13", "聖經"],
+  ["你們要將一切的憂慮卸給神，因為他顧念你們。", "彼得前書 5:7", "聖經"],
+  ["我靠著那加給我力量的，凡事都能做。", "腓立比書 4:13", "聖經"],
+  ["喜樂的心乃是良藥。", "箴言 17:22", "聖經"],
+  ["不要為明天憂慮，因為明天自有明天的憂慮；一天的難處一天當就夠了。", "馬太福音 6:34", "聖經"],
+  ["你們要彼此相愛，像我愛你們一樣。", "約翰福音 15:12", "聖經"],
+  ["凡事都有定期，天下萬務都有定時。", "傳道書 3:1", "聖經"],
+  ["你要保守你心，勝過保守一切，因為一生的果效是由心發出。", "箴言 4:23", "聖經"],
+  ["要常常喜樂，不住地禱告，凡事謝恩。", "帖撒羅尼迦前書 5:16–18", "聖經"],
+  ["耶和華是我的牧者，我必不致缺乏。", "詩篇 23:1", "聖經"],
+  ["那等候耶和華的必從新得力。他們必如鷹展翅上騰；他們奔跑卻不困倦。", "以賽亞書 40:31", "聖經"],
+  ["一句話說得合宜，就如金蘋果在銀網子裡。", "箴言 25:11", "聖經"],
+  ["溫良的舌是生命樹。", "箴言 15:4", "聖經"],
+  ["愛裡沒有懼怕；愛既完全，就把懼怕除去。", "約翰一書 4:18", "聖經"],
+  ["與喜樂的人要同樂；與哀哭的人要同哭。", "羅馬書 12:15", "聖經"],
+  ["千里之行，始於足下。", "老子《道德經》", "經典"],
+  ["天行健，君子以自強不息。", "《易經》", "經典"],
+  ["知之者不如好之者，好之者不如樂之者。", "孔子《論語》", "經典"],
+  ["勿以善小而不為。", "劉備", "經典"],
+  ["山重水複疑無路，柳暗花明又一村。", "陸游", "經典"],
+  ["長風破浪會有時，直掛雲帆濟滄海。", "李白", "經典"],
+  ["天生我材必有用。", "李白", "經典"],
+  ["慢慢來也沒關係，倉鼠也是一步一步跑完滾輪的。", "倉鼠村小語", "打氣"],
+  ["今天的你，已經很努力了。", "倉鼠村小語", "打氣"],
+  ["累了就休息，休息不是放棄。", "倉鼠村小語", "打氣"],
+  ["你的存在，本身就是一份禮物。", "倉鼠村小語", "打氣"],
+  ["微笑一下，好運會跑來找你。", "倉鼠村小語", "打氣"],
+  ["跌倒了也沒關係，墊材很軟，爬起來再跑就好。", "倉鼠村小語", "打氣"],
+  ["把今天過好，就是給明天最好的禮物。", "倉鼠村小語", "打氣"],
+];
+const todayTW = () => taipei(now()).day;   // 台灣時間的「今天」（凌晨 12:00 換日）
+
+// ---- 寫信給別人 ----
+function openLetter(){
+  const h=ALL[viewing], me=ALL[uid]; if(!h||!me) return;
+  const key=`hv_letter_${viewing}_${todayTW()}`;
+  if(localStorage.getItem(key)){ toast("今天已經寫過信給牠了，明天再寫吧 💌"); return; }
+  let sel=0;
+  openModal(`<h2>💌 寫信給「${esc(h.name)}」</h2>
+    <div class="small">先選一句話，再寫幾個字給主人 ${esc(h.owner)}（最多 30 字）</div>
+    <div class="lqList">${LETTER_QUOTES.map((q,i)=>`<div class="lq ${i===0?"sel":""}" data-i="${i}">${esc(q)}</div>`).join("")}</div>
+    <input type="text" id="lMsg" maxlength="30" style="width:100%" placeholder="想對他說的話…（可空白）">
+    <div class="small" style="margin-top:6px">信會飄在 3D 村莊的正中央，等對方的倉鼠去碰它。</div>
+    <div class="btns" style="margin-top:10px"><button class="pink" id="lSend">💌 寄出</button><button class="ghost" onclick="closeModal()">取消</button></div>`);
+  document.querySelectorAll("#modalBox .lq").forEach(d=>d.onclick=()=>{ sel=+d.dataset.i; document.querySelectorAll("#modalBox .lq").forEach(x=>x.classList.toggle("sel",x===d)); });
+  $("#lSend").onclick=()=>{
+    const msg=$("#lMsg").value.trim().slice(0,30), t=now();
+    DB.push(`letters/${viewing}`, {t, from:uid, fromName:me.owner, fromHam:me.name, quote:LETTER_QUOTES[sel], msg, read:false});
+    DB.push("feed", {t, text:`💌 ${me.owner} 寄了一封信給「${h.name}」`});
+    localStorage.setItem(key,"1"); closeModal(); toast("信寄出了！它會飄在村莊中央等對方去收 💌", 4000);
+  };
+}
+
+// ---- 收信 ----
+let LETTERS = [];   // [{key, ...}]，新的在前
+function letterHTML(L){
+  return `<div class="paper">
+    <div class="pHead">💌 來自 <b>${esc(L.fromName||"神秘人")}</b>${L.fromHam?`（${esc(L.fromHam)} 的主人）`:""}</div>
+    <div class="pQuote">「${esc(L.quote||"")}」</div>
+    ${L.msg?`<div class="pMsg">${esc(L.msg)}</div>`:""}
+    <div class="pFoot">${ago(L.t)}</div></div>`;
+}
+function openLetterView(i){
+  const L=LETTERS[i]; if(!L) return;
+  if(!L.read){ DB.update(`letters/${uid}/${L.key}`, {read:true}); L.read=true; }
+  const more=LETTERS.findIndex(x=>!x.read);
+  openModal(`<h2>📬 你收到一封信</h2>${letterHTML(L)}
+    <div class="btns" style="margin-top:12px">${more>=0?`<button class="pink" id="lNext">下一封 (${LETTERS.filter(x=>!x.read).length})</button>`:""}<button id="lOk">收下 💗</button></div>`);
+  if(more>=0) $("#lNext").onclick=()=>openLetterView(more);
+  $("#lOk").onclick=closeModal;
+}
+function openFirstUnread(){ const i=LETTERS.findIndex(x=>!x.read); if(i>=0) openLetterView(i); }
+function renderMail(){
+  const unread=LETTERS.filter(x=>!x.read).length;
+  const b=$("#mailBadge"); b.hidden = unread===0 || EMBED;
+  b.innerHTML = `💌 您有 ${unread>1?unread+" 封":"一封"}來信唷！<span>到村莊收信 →</span>`;
+  $("#mailList").innerHTML = LETTERS.map((L,i)=>`<li class="${L.read?"":"unread"}" data-i="${i}">${L.read?"✉️":"💌"} <b>${esc(L.fromName||"")}</b>：「${esc((L.quote||"").slice(0,22))}${(L.quote||"").length>22?"…":""}」${L.msg?` ${esc(L.msg)}`:""}<span class="ago">${ago(L.t)}</span></li>`).join("") || `<li class="small">還沒有收到信。也可以先寫一封給別人！</li>`;
+  document.querySelectorAll("#mailList li[data-i]").forEach(li=>li.onclick=()=>openLetterView(+li.dataset.i));
+  if(typeof V3D!=="undefined") V3D.setMail(unread);
+}
+function startMail(){
+  DB.on(`letters/${uid}`, v=>{ LETTERS = Object.entries(v||{}).map(([key,L])=>Object.assign({key},L)).sort((a,b)=>(b.t||0)-(a.t||0)); renderMail(); });
+}
+$("#mailBadge").onclick=()=>{ stopTour && stopTour(); if(villageMode!=="3d") setVillageMode("3d"); showTab("village"); toast("走到村莊正中央的信封旁邊，就能收信 💌", 4000); };
+
+// ---- 🎴 每日抽卡 ＋ 倉鼠叼信跑過來 ----
+function cardDrawnToday(){ const h=ALL[uid]; return (h && h.card && h.card.d===todayTW()) || localStorage.getItem(`hv_card_${uid}`)===todayTW(); }
+function cardHTML(i, who){
+  const [q,src,tag]=CARD_QUOTES[i]||CARD_QUOTES[0];
+  return `<div class="paper card${tag==="聖經"?" bible":""}">
+    <div class="pHead">🎴 今天給你的話 <span class="ctag">${tag}</span></div>
+    <div class="pQuote">「${esc(q)}」</div><div class="pSrc">—— ${esc(src)}</div>
+    ${who?`<div class="pFoot">${esc(who)} 幫你叼來的 💌</div>`:""}</div>`;
+}
+function maybeDailyCard(){
+  if(EMBED || !ALL[uid] || viewing!==uid || cardDrawnToday() || onboardingOpen || !$("#modal").hidden) return;
+  if(!$("#tab-cage").classList.contains("on")) return;
+  showCardDraw();
+}
+function showCardDraw(){
+  openModal(`<h2>🎴 今日抽卡</h2><div class="small">每天（台灣時間凌晨 12:00 換日）可以抽一張。憑直覺選一張吧！</div>
+    <div class="deck">${[0,1,2].map(i=>`<div class="dcard" data-i="${i}"><div class="dIn"><div class="dBack">🐹<small>倉鼠村</small></div><div class="dFront">✨</div></div></div>`).join("")}</div>`);
+  document.querySelectorAll("#modalBox .dcard").forEach(c=>c.onclick=()=>{
+    if(c.classList.contains("flip")) return;
+    const idx=Math.floor(Math.random()*CARD_QUOTES.length), d=todayTW();
+    c.classList.add("flip"); document.querySelectorAll("#modalBox .dcard").forEach(x=>{ if(x!==c) x.classList.add("dim"); });
+    localStorage.setItem(`hv_card_${uid}`, d); DB.update(`hamsters/${uid}`, {card:{d, i:idx}});
+    setTimeout(()=>{ closeModal(); Delivery.start(idx); }, 900);
+  });
+}
+function showTodayCard(){
+  const h=ALL[uid]; if(!h) return;
+  if(!cardDrawnToday()){ showCardDraw(); return; }
+  const i = h.card && h.card.d===todayTW() ? h.card.i : 0;
+  openModal(`${cardHTML(i, h.name)}<div class="btns" style="margin-top:12px"><button onclick="closeModal()">收下 💗</button></div>`);
+}
+// 倉鼠叼著信封從遠處跑過來
+const Delivery = (() => {
+  let active=false, idx=0, env=null, phase=0, tWait=0, popT=0, savedCam=null;
+  function envelope(){
+    const g=new THREE.Group();
+    const paper=new THREE.MeshPhongMaterial({color:0xfff6ea, shininess:20});
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(1.7,1.1,0.06), paper));
+    const fl=new THREE.Shape(); fl.moveTo(-0.85,0.55); fl.lineTo(0.85,0.55); fl.lineTo(0,-0.05); fl.lineTo(-0.85,0.55);
+    const flap=new THREE.Mesh(new THREE.ShapeGeometry(fl), new THREE.MeshPhongMaterial({color:0xffe1ea})); flap.position.z=0.035; g.add(flap);
+    const seal=new THREE.Mesh(new THREE.CircleGeometry(0.16,16), new THREE.MeshBasicMaterial({color:0xe2557d})); seal.position.set(0,0.0,0.04); g.add(seal);
+    return g;
+  }
+  function freeSpot(x,z){
+    const ok=(px,pz)=>Math.abs(px)<19 && Math.abs(pz)<12.5 && !OBST.some(o=>Math.hypot(o.x-px,o.z-pz)<o.r+2.2);
+    if(ok(x,z)) return [x,z];
+    for(let r=1;r<14;r+=1) for(let a=0;a<12;a++){ const px=x+Math.cos(a/12*6.283)*r, pz=z+Math.sin(a/12*6.283)*r; if(ok(px,pz)) return [px,pz]; }
+    return [x,z];
+  }
+  function start(i){
+    const h=ALL[uid]; if(!h){ return; }
+    idx=i; active=true; phase=1; tWait=0;
+    if(viewing!==uid){ viewing=uid; buildHamster(h); renderFurniture(h,h.furniture); renderCageHeader(); renderActions(); }
+    // 依照現在鏡頭的方向：從籠子後面跑到前面（靠近鏡頭）
+    const dx=camera.position.x-cam.tx, dz=camera.position.z-cam.tz, L=Math.hypot(dx,dz)||1, ux=dx/L, uz=dz/L;
+    const far=freeSpot(-ux*13, -uz*9), near=freeSpot(ux*9, uz*7);
+    const face=Math.atan2(ux,uz);
+    const t=now();
+    overrides[uid]={until:t+60000, state:{key:"dlv0"+t, beh:"去拿信", mode:"active", anim:"still", pt:far, face}};
+    retarget(overrides[uid].state, true);
+    overrides[uid]={until:t+60000, state:{key:"dlv1"+t, beh:"叼著信跑過來 💌", mode:"active", anim:"still", pt:near, face}};
+    mv.key=null;
+    if(env && env.parent) env.parent.remove(env);
+    env=envelope(); env.position.set(0,-0.85,2.75); env.rotation.set(-0.9,0,0); env.scale.setScalar(1.9); if(HAM.hc) HAM.hc.add(env);   // 叼在嘴上
+    savedCam={...cam, follow:camFollow}; camFollow=true; cam.r=24; cam.phi=0.62;   // 鏡頭跟著倉鼠跑
+    hamsterSay("我幫你拿信來囉！", 2500);
+  }
+  function update(dt){
+    if(!active) return;
+    if(phase===1){ if(!mv.moving && curState && String(curState.key).startsWith("dlv1")){ phase=2; tWait=0; if(Anim.setIdle) Anim.setIdle("stand"); } }
+    else if(phase===2){ tWait+=dt; if(tWait>0.7){ phase=3; popT=0; const wp=new THREE.Vector3(); env.getWorldPosition(wp); HAM.hc.remove(env); env.position.copy(wp); env.rotation.set(-0.3,hamster.rotation.y,0); env.scale.setScalar(1.9*hamScale/0.55); scene.add(env); } }
+    else if(phase===3){ popT+=dt; const k=Math.min(1,popT/0.8);   // 信封跳起來、轉一圈、飛向鏡頭
+      env.position.y += dt*(3.2-6*k); env.rotation.y += dt*8; env.scale.multiplyScalar(1+dt*0.9);
+      if(k>=1){ phase=4; scene.remove(env); finish(); } }
+  }
+  function finish(){
+    active=false; const h=ALL[uid];
+    openModal(`${cardHTML(idx, h?h.name:"")}<div class="btns" style="margin-top:12px"><button id="cOk">收下 💗</button></div>`);
+    $("#cOk").onclick=()=>{ closeModal(); delete overrides[uid]; mv.key=null; if(savedCam){ camFollow=!!savedCam.follow; $("#camFollow").checked=camFollow; delete savedCam.follow; cam={...savedCam}; syncPanUI(); } };
+    burstHearts(mv.cur[0],4,mv.cur[1],8);
+  }
+  return {start, update, get active(){ return active; }};
+})();
 
 // ---- 物：打掃 ----
 function openClean(){
@@ -2186,6 +2397,7 @@ function renderVillage(){
 // ============================================================
 const V3D = (() => {
   let ready=false, active=false, vScene, vCam, sun, hemi, world=null, sigIds="", lastNight=null;
+  let mailObj=null, mailN=0, mailArmed=true, mailPos=[0,0];
   let spinners=[], houses=[], circles=[], boxes=[], lamps=[], bounds={x0:-60,x1:60,z0:-40,z1:40};
   let fadeT=0, px=0, pz=0, spawned=false, camDist=30, camYaw=0, near=null, signT=0, lastDoorId=null;
   const camPos=new THREE.Vector3(), camLook=new THREE.Vector3();
@@ -2357,6 +2569,7 @@ const V3D = (() => {
     for(let z=bounds.z0-10;z<=bounds.z1+6;z+=6){ [bounds.x0-5,bounds.x1+5].forEach(x=>{ const d=DECOR.tree(0.9+R()*0.3); d.g.position.set(x,0,z); world.add(d.g); }); }
     // 村莊入口招牌
     { const s=textSprite("🏡 倉鼠村",320,80,"bold 46px sans-serif","rgba(255,236,214,.95)"); s.material.depthTest=true; s.scale.set(12,3,1); s.position.set(0,7.5,bounds.z1+1.5); world.add(s); }
+    mailPos=[0,(bounds.z0+bounds.z1)/2]; if(mailObj) mailObj.position.set(mailPos[0],0,mailPos[1]);
     sigIds=list.map(h=>h.id).join(",");
     lastNight=null;
   }
@@ -2366,6 +2579,17 @@ const V3D = (() => {
     sun=new THREE.DirectionalLight(0xfff1dd,0.7); sun.castShadow=true; const sz=IS_MOBILE?1024:2048; sun.shadow.mapSize.set(sz,sz);
     const sc=sun.shadow.camera; sc.left=-38; sc.right=38; sc.top=38; sc.bottom=-38; sc.near=1; sc.far=160; sun.shadow.bias=-0.0006; vScene.add(sun); vScene.add(sun.target);
     vScene.fog=new THREE.Fog(0xf6e8f3, 90, 220);
+    // 村莊中央：漂浮、旋轉的信
+    mailObj=new THREE.Group(); mailObj.visible=false; vScene.add(mailObj);
+    { const env=new THREE.Group(); env.position.y=4.2; env.scale.setScalar(1.3); mailObj.add(env); mailObj.userData.env=env;
+      env.add(new THREE.Mesh(new THREE.BoxGeometry(3.4,2.2,0.12), new THREE.MeshPhongMaterial({color:0xfff6ea, shininess:30})));
+      const fl=new THREE.Shape(); fl.moveTo(-1.7,1.1); fl.lineTo(1.7,1.1); fl.lineTo(0,-0.1); fl.lineTo(-1.7,1.1);
+      [0.065,-0.065].forEach((z,i)=>{ const f=new THREE.Mesh(new THREE.ShapeGeometry(fl), new THREE.MeshPhongMaterial({color:0xffd3e0, side:THREE.DoubleSide})); f.position.z=z; if(i) f.rotation.y=Math.PI; env.add(f); });
+      const hs=new THREE.Shape(); hs.moveTo(0,0.2); hs.bezierCurveTo(0,0.45,-0.45,0.45,-0.45,0.15); hs.bezierCurveTo(-0.45,-0.1,0,-0.25,0,-0.45); hs.bezierCurveTo(0,-0.25,0.45,-0.1,0.45,0.15); hs.bezierCurveTo(0.45,0.45,0,0.45,0,0.2);
+      [0.08,-0.08].forEach((z,i)=>{ const hm=new THREE.Mesh(new THREE.ShapeGeometry(hs), new THREE.MeshBasicMaterial({color:0xe2557d, side:THREE.DoubleSide})); hm.position.set(0,-0.05,z); env.add(hm); });
+      const ring=new THREE.Mesh(new THREE.RingGeometry(2.2,2.9,40), new THREE.MeshBasicMaterial({color:0xffb3c9, transparent:true, opacity:0.55, side:THREE.DoubleSide})); ring.rotation.x=-Math.PI/2; ring.position.y=0.08; mailObj.add(ring); mailObj.userData.ring=ring;
+      const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:SMOKE_TEX, color:0xffd6e6, transparent:true, opacity:0.7, depthWrite:false})); glow.scale.set(7,7,1); glow.position.y=4.2; mailObj.add(glow);
+      const lab=textSprite("💌 你的信",200,56,"bold 30px sans-serif","rgba(255,233,240,.95)"); lab.material.depthTest=true; lab.scale.set(4.2,1.2,1); lab.position.y=7.0; mailObj.add(lab); mailObj.userData.lab=lab; }
     // 搖桿
     const joy=$("#joy"), knob=$("#joyKnob"); let jid=null;
     const setK=(cx,cy)=>{ const r=joy.getBoundingClientRect(), R0=r.width/2-14; let dx=cx-(r.left+r.width/2), dy=cy-(r.top+r.height/2); const L=Math.hypot(dx,dy); if(L>R0){ dx*=R0/L; dy*=R0/L; }
@@ -2449,6 +2673,10 @@ const V3D = (() => {
     fadeT-=dt; if(fadeT<=0){ fadeT=0.15; const cx=vCam.position.x, cz=vCam.position.z, dx=px-cx, dz=pz-cz, L2=dx*dx+dz*dz||1;
       for(const o of houses){ let t=((o.x-cx)*dx+(o.z-cz)*dz)/L2; const inside = t>0.15 && t<1.05 && Math.hypot(o.x-(cx+t*dx), o.z-(cz+t*dz))<5.2 && Math.hypot(o.x-px,o.z-pz)>2;
         if(inside!==!!o.faded){ o.faded=inside; o.H.g.traverse(m=>{ if(m.isMesh){ m.material.transparent=inside||m.material.userData.wasT; m.material.opacity=inside?0.28:1; m.material.depthWrite=!inside; m.castShadow=!inside; } }); } } }
+    // 村莊中央的信：漂浮旋轉；倉鼠碰到就打開
+    if(mailObj){ mailObj.visible = mailN>0; if(mailN>0){ const sec2=ts/1000, e=mailObj.userData.env; e.position.y=4.2+Math.sin(sec2*2)*0.45; e.rotation.y+=dt*1.6; e.rotation.z=Math.sin(sec2*1.3)*0.12;
+        mailObj.userData.ring.scale.setScalar(1+Math.sin(sec2*3)*0.08);
+        const d=Math.hypot(px-mailPos[0], pz-mailPos[1]); if(d<3.2 && mailArmed && $("#modal").hidden){ mailArmed=false; openFirstUnread(); } if(d>5) mailArmed=true; } }
     // 門口偵測
     let best=null, bd=3.6; for(const o of houses){ const d=Math.hypot(o.door[0]-px, o.door[1]-pz); if(d<bd){ bd=d; best=o; } }
     if(best!==near){ near=best; const b=$("#vEnter"); if(near){ const h=ALL[near.id]; b.hidden=false; b.textContent = near.id===uid ? "🏠 回我的籠子" : `🚪 進入 ${h?h.name:""} 的家`; } else b.hidden=true; }
@@ -2463,7 +2691,8 @@ const V3D = (() => {
     for(const o of houses){ for(const sm of o.H.smoke){ const k=(sec*o.sp+sm.ph)%1; sm.s.position.set(2.1+Math.sin(k*5+sm.ph*6)*0.4, 9.6+k*4.5, -1.4); sm.s.scale.setScalar(0.9+k*2.2); sm.s.material.opacity = (o.awake && o.smokes) ? (1-k)*0.75 : 0; } }
     renderer.render(vScene, vCam);
   }
-  return {enter, exit, frame, resize, get active(){ return active; }, rebuild(){ if(ready && active) build(); }, _state(){ return {px,pz,near:near&&near.id,houses:houses.length}; }, _tp(i){ const o=houses[i]; px=o.door[0]; pz=o.door[1]; }};
+  function setMail(n){ mailN=n; if(mailObj && mailObj.userData.lab && n>0){ const old=mailObj.userData.lab; const lab=textSprite(n>1?`💌 你的信 ×${n}`:"💌 你的信",220,56,"bold 30px sans-serif","rgba(255,233,240,.95)"); lab.material.depthTest=true; lab.scale.set(4.6,1.2,1); lab.position.y=7.0; mailObj.remove(old); mailObj.add(lab); mailObj.userData.lab=lab; } }
+  return {enter, exit, frame, resize, setMail, get active(){ return active; }, rebuild(){ if(ready && active) build(); }, _state(){ return {px,pz,near:near&&near.id,houses:houses.length}; }, _tp(i){ const o=houses[i]; px=o.door[0]; pz=o.door[1]; }, _goMail(d=6){ px=mailPos[0]+d; pz=mailPos[1]; }};
 })();
 
 // 3D／面板切換（記住上次的選擇）
@@ -2507,6 +2736,7 @@ $("#diaryBtn").onclick=()=>{
 const todayPrompt = () => { const d=taipei(now()).day; return PROMPTS[hashStr(d+uid)%PROMPTS.length]; };
 function renderPrompt(){ const [dim,p]=todayPrompt(); $("#prompt").innerHTML=`<span class="pill">今日｜${dim}</span> ${esc(p)}`; }
 function startApp2(){
+startMail();
 DB.onLast(`diary/${uid}`, 20, arr=>{
   $("#diaryList").innerHTML=(arr||[]).slice().reverse().map(e=>`<li><span class="small">${esc(e.prompt)}</span><br>${esc(e.text)}<span class="ago">${ago(e.t)}</span></li>`).join("");
 });
@@ -2521,6 +2751,7 @@ $("#shavingsOn").checked = shavingsOn;
 $("#shavingsOn").onchange = e => { shavingsOn=e.target.checked; localStorage.setItem("hv_shavings", shavingsOn?"1":"0"); };
 $("#nightSim").onchange = e => { nightSim=e.target.checked; localStorage.setItem("hv_night", nightSim?"1":"0"); mv.key=null; };
 $("#switchId").onclick = () => { if(!confirm("切換成新的測試身分？（原本的倉鼠會留在村裡）")) return; localStorage.removeItem("hv_uid"); location.reload(); };
+$("#cardBtn").onclick = showTodayCard;
 $("#renameBtn").onclick = () => {
   const h=ALL[uid]; if(!h) return;
   openModal(`<h2>✏️ 幫倉鼠改名</h2><input type="text" id="rn" maxlength="12" value="${esc(h.name)}" style="width:100%">
@@ -2557,7 +2788,7 @@ function showOnboarding(){
     Object.keys(h.furniture).forEach(k=>h.clean[k]=t);
     const done=()=>{
       DB.push("feed", {t, text:`🐣 ${owner} 迎接了新倉鼠「${name}」（${BREEDS[sel].name}）`});
-      onboardingOpen=false; closeModal(); viewing=uid; firstLoad=true; startApp2(); renderPrompt();
+      onboardingOpen=false; closeModal(); viewing=uid; firstLoad=true; startApp2(); renderPrompt(); setTimeout(maybeDailyCard, 7000);
       toast(`歡迎「${esc(name)}」入住倉鼠村！${DB.mode==="cloud"?"<br>請記住找回密碼："+esc(pin):""}`, 6000);
     };
     if(DB.mode!=="cloud"){ DB.set(`hamsters/${uid}`, h); done(); return; }
@@ -2583,7 +2814,7 @@ DB.on("hamsters", v=>{
   if(EMBED && !ALL[uid]){ autoAdopt(); return; }
   if(EMBED && param("name") && ALL[uid].name!==param("name").slice(0,12)){ DB.update(`hamsters/${uid}`, {name:param("name").slice(0,12)}); return; }
   if(!ALL[uid]){ showOnboarding(); if(!ALL[viewing]){ const any=Object.keys(ALL)[0]; if(any) viewing=any; } }
-  else if(!hadMe){ hadMe=true; if(viewing!==uid){ viewing=uid; firstLoad=true; } }
+  else if(!hadMe){ hadMe=true; if(viewing!==uid){ viewing=uid; firstLoad=true; } setTimeout(maybeDailyCard, 1800); }
   const h = ALL[viewing];
   if(h){
     buildHamster(h);
@@ -2622,7 +2853,7 @@ function showRecover(){
 }
 function askClassCode(next){
   openModal(`<h2>🔑 輸入班級通關碼</h2>
-    <div class="small">倉鼠村只開放給修課同學。請輸入老師或報告者公布的通關碼。（版本 v24）</div>
+    <div class="small">倉鼠村只開放給修課同學。請輸入老師或報告者公布的通關碼。（版本 v25）</div>
     <input type="text" id="codeIn" maxlength="30" style="width:100%;margin-top:10px" placeholder="通關碼" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
     <div class="btns" style="margin-top:10px"><button id="codeGo">進入倉鼠村</button></div>`);
   const go=()=>{
