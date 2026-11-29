@@ -2537,8 +2537,12 @@ const V3D = (() => {
     // 草地
     const gr=new THREE.Mesh(new THREE.PlaneGeometry(420,420), new THREE.MeshLambertMaterial({map:GRASS_TEX})); gr.rotation.x=-Math.PI/2; gr.receiveShadow=true; world.add(gr);
     // 街道：每排一條橫街，中間一條直街，外圍一圈
-    const road=(x,z,w,d)=>{ const t=ROAD_TEX.clone(); t.needsUpdate=true; t.repeat.set(w/8,d/8); const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d), new THREE.MeshLambertMaterial({map:t})); m.rotation.x=-Math.PI/2; m.position.set(x,0.03,z); m.receiveShadow=true; world.add(m);
-      const curb=M(0xffffff); if(w>d){ [-1,1].forEach(s=>world.add(mesh(new THREE.BoxGeometry(w,0.25,0.35), curb, x,0.12,z+s*d/2))); } else { [-1,1].forEach(s=>world.add(mesh(new THREE.BoxGeometry(0.35,0.25,d), curb, x+s*w/2,0.12,z))); } };
+    // 每條路放在不同高度＋不同深度偏移，交叉處才不會互相搶著畫（閃爍）
+    let roadN=0;
+    const road=(x,z,w,d)=>{ const k=++roadN, t=ROAD_TEX.clone(); t.needsUpdate=true; t.repeat.set(w/8,d/8);
+      const mat=new THREE.MeshLambertMaterial({map:t, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-4*k});
+      const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d), mat); m.rotation.x=-Math.PI/2; m.position.set(x,0.03+k*0.012,z); m.receiveShadow=true; m.renderOrder=k; world.add(m);
+      const curb=M(0xffffff), ch=0.25+k*0.02; if(w>d){ [-1,1].forEach(s=>world.add(mesh(new THREE.BoxGeometry(w,ch,0.35), curb, x,ch/2,z+s*d/2))); } else { [-1,1].forEach(s=>world.add(mesh(new THREE.BoxGeometry(0.35,ch,d), curb, x+s*w/2,ch/2,z))); } };
     for(let k=0;k<rows;k++) road(0,roadZ(k),120,7);
     road(0,(bounds.z0+bounds.z1)/2,7,bounds.z1-bounds.z0); road(-57,(bounds.z0+bounds.z1)/2,6,bounds.z1-bounds.z0); road(57,(bounds.z0+bounds.z1)/2,6,bounds.z1-bounds.z0);
     road(0,bounds.z0+2,120,5); road(0,bounds.z1-2,120,5);
@@ -2853,7 +2857,7 @@ function showRecover(){
 }
 function askClassCode(next){
   openModal(`<h2>🔑 輸入班級通關碼</h2>
-    <div class="small">倉鼠村只開放給修課同學。請輸入老師或報告者公布的通關碼。（版本 v25）</div>
+    <div class="small">倉鼠村只開放給修課同學。請輸入老師或報告者公布的通關碼。（版本 v26）</div>
     <input type="text" id="codeIn" maxlength="30" style="width:100%;margin-top:10px" placeholder="通關碼" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
     <div class="btns" style="margin-top:10px"><button id="codeGo">進入倉鼠村</button></div>`);
   const go=()=>{
