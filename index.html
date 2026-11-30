@@ -571,9 +571,9 @@ view.appendChild(renderer.domElement);
 function resize(){ const w=view.clientWidth, h=view.clientHeight; if(!w||!h) return; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
 window.addEventListener("resize", ()=>{ if(typeof V3D!=="undefined" && V3D.active) V3D.resize(); else resize(); });
 
-const amb = new THREE.AmbientLight(0xffffff, 0.42); scene.add(amb);
-const hemi = new THREE.HemisphereLight(0xfff1e0, 0xd8c8b0, 0.38); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff4e0, 0.8);
+const amb = new THREE.AmbientLight(0xffffff, 0.3); scene.add(amb);   // v27：整體亮度降低約 2 成，避免過曝
+const hemi = new THREE.HemisphereLight(0xfff1e0, 0xd8c8b0, 0.3); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff4e0, 0.66);
 sun.position.set(14,28,10); sun.castShadow=true; sun.shadow.mapSize.set(/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?512:1024, /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?512:1024);
 Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30}); scene.add(sun);
 
@@ -1583,7 +1583,7 @@ function updateSky(t){
   const kk=Math.max(0,Math.min(1,k));
   setSkyGradient(kk);
   const Lc=(a,b)=>new THREE.Color(a).lerp(new THREE.Color(b),kk);
-  amb.intensity = 0.42 - kk*0.14; sun.intensity = 0.78 - kk*0.36; hemi.intensity = 0.38 - kk*0.1;
+  amb.intensity = 0.3 - kk*0.1; sun.intensity = 0.66 - kk*0.3; hemi.intensity = 0.3 - kk*0.08;
   sun.color.copy(Lc(0xfff0d8,0xb4c4ff)); hemi.color.copy(Lc(0xfff1e0,0x8a9ae0)); hemi.groundColor.copy(Lc(0xd8c8b0,0x2a2440));
   sun.position.set(14-30*kk, 28-2*kk, 10-20*kk);   // 白天暖色太陽、夜晚換成另一側的月光
   const p=taipei(t);
@@ -2579,8 +2579,8 @@ const V3D = (() => {
   }
   function init(){
     vScene=new THREE.Scene(); vCam=new THREE.PerspectiveCamera(48,1.5,0.5,500);
-    hemi=new THREE.HemisphereLight(0xfff6ee,0x9ccf8a,0.8); vScene.add(hemi);
-    sun=new THREE.DirectionalLight(0xfff1dd,0.7); sun.castShadow=true; const sz=IS_MOBILE?1024:2048; sun.shadow.mapSize.set(sz,sz);
+    hemi=new THREE.HemisphereLight(0xfff6ee,0x9ccf8a,0.6); vScene.add(hemi);
+    sun=new THREE.DirectionalLight(0xfff1dd,0.58); sun.castShadow=true; const sz=IS_MOBILE?1024:2048; sun.shadow.mapSize.set(sz,sz);
     const sc=sun.shadow.camera; sc.left=-38; sc.right=38; sc.top=38; sc.bottom=-38; sc.near=1; sc.far=160; sun.shadow.bias=-0.0006; vScene.add(sun); vScene.add(sun.target);
     vScene.fog=new THREE.Fog(0xf6e8f3, 90, 220);
     // 村莊中央：漂浮、旋轉的信
@@ -2686,7 +2686,7 @@ const V3D = (() => {
     if(best!==near){ near=best; const b=$("#vEnter"); if(near){ const h=ALL[near.id]; b.hidden=false; b.textContent = near.id===uid ? "🏠 回我的籠子" : `🚪 進入 ${h?h.name:""} 的家`; } else b.hidden=true; }
     // 招牌、煙囪、日夜
     const night=isNight(now());
-    if(night!==lastNight){ lastNight=night; hemi.intensity=night?0.42:0.8; hemi.color.set(night?0x9aa6ff:0xfff6ee); sun.intensity=night?0.25:0.7; sun.color.set(night?0x8fa0ff:0xfff1dd);
+    if(night!==lastNight){ lastNight=night; hemi.intensity=night?0.34:0.6; hemi.color.set(night?0x9aa6ff:0xfff6ee); sun.intensity=night?0.2:0.58; sun.color.set(night?0x8fa0ff:0xfff1dd);
       vScene.fog.color.set(night?0x2c2a5a:0xf6e8f3); houses.forEach(o=>o.H.winMat.color.set(night?0xffd77a:0xbfe6ff)); lamps.forEach(l=>l.material.color.set(night?0xfff0a0:0xf4efe6)); }
     if(skyTex) vScene.background=skyTex;
     signT-=dt; if(signT<=0){ signT=3; for(const o of houses){ const h=ALL[o.id]; if(!h) continue; const ln=statusLine(h); if(ln!==o.line){ o.line=ln; const ns=sign([h.name+(h.id===uid?"（我）":""), ln], h.id===uid?"rgba(255,228,238,.95)":undefined); ns.position.copy(o.sg.position); world.remove(o.sg); world.add(ns); o.sg=ns; } o.awake = decide(h,now()).mode!=="sleep"; } }
@@ -2857,7 +2857,7 @@ function showRecover(){
 }
 function askClassCode(next){
   openModal(`<h2>🔑 輸入班級通關碼</h2>
-    <div class="small">倉鼠村只開放給修課同學。請輸入老師或報告者公布的通關碼。（版本 v26）</div>
+    <div class="small">倉鼠村只開放給修課同學。請輸入老師或報告者公布的通關碼。（版本 v27）</div>
     <input type="text" id="codeIn" maxlength="30" style="width:100%;margin-top:10px" placeholder="通關碼" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
     <div class="btns" style="margin-top:10px"><button id="codeGo">進入倉鼠村</button></div>`);
   const go=()=>{
